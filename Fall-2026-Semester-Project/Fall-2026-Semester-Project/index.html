@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Student Result Management System</title>
+<meta name="claude:search" content="A student result dashboard with a rotating 3D neural network. Enter marks to see grades, GPA, a performance chart and insights, then search or delete records.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05141a;--panel:#0c2229d9;--line:#1f4650;--ink:#eef0ff;--dim:#8fb5b8;--cyan:#2ee6c5;--violet:#4c8dff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Space Grotesk",system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:980px;margin:auto;padding:16px}
+header{position:relative;height:300px;display:flex;align-items:center}#c{position:absolute;right:0;top:0;width:100%;height:100%}
+h1{position:relative;max-width:520px;font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;margin:0;text-shadow:0 0 18px var(--bg)}
+header p{color:var(--dim);font-size:1rem;font-weight:400;margin:12px 0 0}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat b{display:block;font-size:2rem;color:var(--cyan)}.stat{color:var(--dim)}
+input,button{font:inherit;color:var(--ink);background:#081b21;border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+button{cursor:pointer}.primary{background:linear-gradient(90deg,var(--violet),var(--cyan));color:#03110e;font-weight:600;border:0}
+:focus-visible{outline:2px solid var(--cyan)}
+.w{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:8px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:400}tbody tr{cursor:pointer}tbody tr:hover{background:#4c8dff22}
+select{font:inherit;color:var(--ink);background:#081b21;border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.tags span{border:1px solid var(--violet);border-radius:20px;padding:4px 14px;background:#4c8dff22}
+.banner{background:linear-gradient(110deg,#123a6b,#0b5a50);font-size:1.1rem}h3{margin:0 0 10px}
+.row{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center;margin:8px 0}footer{text-align:center;color:var(--dim);padding:16px}#ins{font-size:1.05rem;border-left:3px solid var(--cyan);padding-left:12px;margin-bottom:12px;min-height:1.5em}h3 i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--cyan);margin-right:8px;animation:p 1.4s infinite}@keyframes p{50%{opacity:.2}}@media(prefers-reduced-motion:reduce){h3 i{animation:none}}
+body{background-image:linear-gradient(#2ee6c50a 1px,transparent 1px),linear-gradient(90deg,#2ee6c50a 1px,transparent 1px);background-size:36px 36px}
+.primary{display:block;width:100%;margin-top:12px}
+footer b{color:var(--cyan)}
+.bar{display:grid;grid-template-columns:minmax(110px,230px) 1fr 56px;gap:8px;align-items:center;margin:6px 0}.bar i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--violet),var(--cyan))}
+</style></head><body><main>
+<header><canvas id="c" aria-hidden="true"></canvas><h1>Student Result Management System<p>Grades, GPA and class insights in one dashboard.</p></h1></header>
+<div class="act"><button type="button" id="aAdd">Add student</button><button type="button" id="aFind">Find student</button><button type="button" id="aTop">Show top student</button></div>
+<div class="tags"><span>AI-style insights</span><span>3D dashboard</span><span>Python + SQLite</span><span>Fall 2026</span></div>
+<section class="banner">Choose a program, add subjects and get an instant performance report.</section>
+<section class="grid stat"><div><b id="total">0</b>Students</div><div><b id="avg">0%</b>Class average</div><div><b id="pass">0%</b>Pass rate</div><div><b id="gpa">0.0</b>Average GPA</div></section>
+<form id="f"><section><h3>Student details</h3><div class="grid"><input id="r" placeholder="Roll No" required><input id="n" placeholder="Name" required><select id="p" required><option value="">Select program</option></select></div></section>
+<section><h3>Subjects and marks</h3><select id="add" aria-label="Add subject"></select><div id="marks"></div><button class="primary">Save record</button></section></form>
+<section><h3><i></i>AI-style analyst</h3><div id="ins"></div><div id="bars"></div></section>
+<section><input id="q" placeholder="Search roll no or name"> <button type="button" id="csv" hidden>Export CSV</button><div class="w"><table><thead><tr><th>Roll No<th>Name<th>Program<th>Subjects<th>%<th>Grade<th>GPA<th></tr></thead><tbody id="b"></tbody></table></div></section>
+<footer>Powered by <b>Muhammad Saad Mustafa</b><br><small>Disclaimer: Academic project. Insights are rule-based and are not official results.</small></footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),local=["127.0.0.1","localhost"].includes(location.hostname);
+const CS=["Programming Fundamentals","Object Oriented Programming","Data Structures","Database Systems","Operating Systems","Computer Networks"];
+const PROGRAMS={BSCS:CS,BSAI:["Programming Fundamentals","Artificial Intelligence","Machine Learning","Linear Algebra"],BSSE:["Programming Fundamentals","Software Engineering","Data Structures","Database Systems"],BSIT:["Programming Fundamentals","Web Technologies","Computer Networks","Database Systems"],"BS Data Science":["Programming Fundamentals","Statistics","Data Mining","Linear Algebra"],BBA:["Principles of Management","Marketing","Accounting","Economics"],"BS Mathematics":["Calculus","Linear Algebra","Differential Equations","Statistics"],"BS English":["English Literature","Linguistics","Communication Skills"],Other:[]};
+const ALL=[...new Set([...Object.values(PROGRAMS).flat(),...CS,"Calculus","Discrete Mathematics","English","Islamic Studies","Pakistan Studies","Physics"])].sort();
+let data=local?[]:[{roll:"01",name:"Sample Student",program:"BSAI",marks:{"Machine Learning":91,"Linear Algebra":76,"English":84}},{roll:"02",name:"Demo Student",program:"BBA",marks:{Marketing:64,Accounting:47,Economics:55}}];
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const calc=m=>{const p=mean(m),s=[[85,"A",4],[70,"B",3],[60,"C",2],[50,"D",1],[0,"F",0]].find(x=>p>=x[0]);return Math.min(...m)<50?{p,g:"F",x:0}:{p,g:s[1],x:s[2]}};
+async function load(){if(local)data=await(await fetch("/api/students")).json();draw()}
+async function send(url,item){const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(item)});if(!res.ok)say("Record not saved. Check the values.");else await load()}
+function addSubject(s,v=""){if([...$("marks").children].some(d=>d.dataset.s===s))return;const d=document.createElement("div"),l=document.createElement("span"),i=document.createElement("input"),x=document.createElement("button");d.className="row";d.dataset.s=s;l.textContent=s;Object.assign(i,{type:"number",min:0,max:100,step:"any",required:true,value:v,placeholder:"Marks"});x.type="button";x.textContent="Remove";x.onclick=()=>d.remove();d.append(l,i,x);$("marks").append(d)}
+Object.keys(PROGRAMS).forEach(p=>$("p").add(new Option(p)));$("add").add(new Option("+ Add a subject",""));ALL.forEach(s=>$("add").add(new Option(s)));
+$("add").onchange=e=>{if(e.target.value)addSubject(e.target.value);e.target.value=""};
+$("p").onchange=()=>{$("marks").textContent="";PROGRAMS[$("p").value]?.forEach(s=>addSubject(s))};
+let timer;function say(t){clearInterval(timer);if(matchMedia("(prefers-reduced-motion: reduce)").matches){$("ins").textContent=t;return}let i=0;timer=setInterval(()=>{$("ins").textContent=t.slice(0,i+=2);if(i>=t.length)clearInterval(timer)},15)}
+$("csv").hidden=!local;$("csv").onclick=()=>{const safe=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replaceAll('"','""')+'"';const rows=[["Roll","Name","Program","Percentage","Grade","Subjects"],...data.map(s=>{const c=calc(Object.values(s.marks));return[s.roll,s.name,s.program,c.p.toFixed(2),c.g,Object.entries(s.marks).map(e=>e.join(": ")).join("; ")]})];const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(safe).join(",")).join("\n")],{type:"text/csv"}));a.download="results.csv";a.click()};
+function draw(){const all=data.map(s=>({...s,...calc(Object.values(s.marks))})),n=all.length;
+$("total").textContent=n;$("avg").textContent=mean(all.map(s=>s.p)).toFixed(1)+"%";$("pass").textContent=(n?100*all.filter(s=>s.g!="F").length/n:0).toFixed(0)+"%";$("gpa").textContent=mean(all.map(s=>s.x)).toFixed(2);
+const by={};all.forEach(s=>Object.entries(s.marks).forEach(([k,v])=>(by[k]??=[]).push(v)));const av=Object.entries(by).map(([k,v])=>[k,mean(v)]).sort((a,b)=>b[1]-a[1]);$("bars").textContent="";
+av.forEach(([k,v])=>{const d=document.createElement("div");d.className="bar";d.innerHTML="<span></span><span><i></i></span><span></span>";d.children[0].textContent=k;d.querySelector("i").style.width=v+"%";d.children[2].textContent=v.toFixed(1);$("bars").append(d)});
+const top=[...all].sort((a,b)=>b.p-a.p)[0],risk=all.filter(s=>s.p<60||s.g=="F").map(s=>s.name);
+say(n?`Top performer: ${top.name} (${top.p.toFixed(1)}%). Weakest subject: ${av.at(-1)?.[0]}. Need support: ${risk.join(", ")||"none"}.`:"Add a record to see insights.");
+const q=$("q").value.toLowerCase();$("b").textContent="";
+all.filter(s=>(s.roll+" "+s.name).toLowerCase().includes(q)).forEach(s=>{const tr=$("b").insertRow();[s.roll,s.name,s.program,Object.keys(s.marks).length,s.p.toFixed(1),s.g,s.x.toFixed(1)].forEach(v=>tr.insertCell().textContent=v);
+tr.onclick=()=>{$("r").value=s.roll;$("n").value=s.name;$("p").value=s.program;$("marks").textContent="";Object.entries(s.marks).forEach(([k,v])=>addSubject(k,v));
+const m=Object.entries(s.marks).sort((a,b)=>b[1]-a[1]);say(`${s.name}: grade ${s.g}. Strongest: ${m[0][0]} (${m[0][1]}). Focus next on: ${m.at(-1)[0]} (${m.at(-1)[1]}).`);$("f").scrollIntoView()};
+const d=document.createElement("button");d.textContent="Delete";d.onclick=e=>{e.stopPropagation();if(!d.dataset.sure){d.dataset.sure=1;d.textContent="Confirm delete";return}if(local)send("/api/delete",{roll:s.roll});else{data=data.filter(x=>x.roll!==s.roll);draw()}};tr.insertCell().append(d)})}
+$("f").onsubmit=e=>{e.preventDefault();const marks=Object.fromEntries([...$("marks").children].map(d=>[d.dataset.s,+d.querySelector("input").value]));if(!Object.keys(marks).length){say("Add at least one subject.");$("ins").scrollIntoView();return}
+const item={roll:$("r").value.trim(),name:$("n").value.trim(),program:$("p").value,marks};
+if(local)send("/api/students",item);else{data=data.filter(s=>s.roll!==item.roll).concat(item);draw()}e.target.reset();$("marks").textContent=""};
+$("q").oninput=draw;load();
+try{const cv=$("c"),R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,.1,100),g=new THREE.Group(),pts=[];cam.position.z=7;
+for(let i=0;i<120;i++){const y=1-i/59.5,r=Math.sqrt(1-y*y),a=i*2.4;pts.push(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r).multiplyScalar(2.5))}
+const links=[];pts.forEach((a,i)=>pts.slice(i+1).forEach(b=>{if(a.distanceTo(b)<1.1)links.push(a,b)}));
+g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(links),new THREE.LineBasicMaterial({color:0x4c8dff,transparent:true,opacity:.35})),new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts),new THREE.PointsMaterial({color:0x2ee6c5,size:.09})));sc.add(g);
+const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();g.position.x=w>640?2.8:0;R.render(sc,cam)};addEventListener("resize",size);size();
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches)(function spin(){g.rotation.y+=.003;g.rotation.x=.25;R.render(sc,cam);requestAnimationFrame(spin)})()}catch(e){}
+</script><style>
+#bot{position:absolute;z-index:20;width:74px;pointer-events:none;transition:left .25s ease-out,top .25s ease-out}
+#bot svg{display:block;width:74px;filter:drop-shadow(0 0 12px #2ee6c588)}
+#say{position:absolute;bottom:100%;right:0;width:190px;background:#0c2229;border:1px solid var(--cyan);border-radius:12px;padding:8px 10px;font-size:13px}
+.act{position:relative;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+@media(prefers-reduced-motion:reduce){#bot{transition:none}}
+</style>
+<div id="bot" aria-hidden="true"><div id="say">Hi! I am your result bot. Move your cursor.</div>
+<svg viewBox="0 0 80 92"><path d="M40 4v12" stroke="#2ee6c5" stroke-width="3"/><circle cx="40" cy="5" r="5" fill="#2ee6c5"/><rect x="10" y="16" width="60" height="42" rx="16" fill="#e9f6ff"/><rect x="17" y="24" width="46" height="25" rx="11" fill="#05141a"/><g id="eyes" fill="#2ee6c5"><circle cx="31" cy="36" r="5"/><circle cx="49" cy="36" r="5"/></g><rect x="22" y="62" width="36" height="26" rx="10" fill="#4c8dff"/><rect x="6" y="64" width="11" height="18" rx="5" fill="#e9f6ff"/><rect x="63" y="64" width="11" height="18" rx="5" fill="#e9f6ff"/></svg></div>
+<script>
+(()=>{const bot=$("bot"),tips=[["#r","Type the roll number here."],["#n","Type the student name."],["#p","Pick a program. I will load its subjects."],["#add","Add one more subject."],["#marks","Enter marks from 0 to 100."],[".primary","Click to save this result."],["#q","Search by roll number or name."],["#b button","Click twice to delete."],["#b tr","Click the row for this student's report."],["#bars","Subject averages for the class."],[".stat","Your class summary."]];
+const home=()=>{const r=document.querySelector("header").getBoundingClientRect();bot.style.left=r.right+scrollX-110+"px";bot.style.top=r.top+scrollY+110+"px"};home();
+addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;const w=document.documentElement.clientWidth;bot.style.left=Math.min(e.pageX+28,scrollX+w-80)+"px";bot.style.top=e.pageY+24+"px";
+$("say").style.cssText=e.clientX<220?"left:0;right:auto":"";const b=bot.getBoundingClientRect(),a=Math.atan2(e.clientY-b.top-30,e.clientX-b.left-37);$("eyes").setAttribute("transform",`translate(${Math.cos(a)*4} ${Math.sin(a)*3})`);
+const t=tips.find(x=>e.target.closest(x[0]));if(t)$("say").textContent=t[1]});
+const go=id=>{$(id).scrollIntoView({block:"center"});$(id).focus()};
+$("aAdd").onclick=()=>go("r");$("aFind").onclick=()=>go("q");$("aTop").onclick=()=>{const top=[...document.querySelectorAll("#b tr")].sort((a,b)=>b.cells[4].textContent-a.cells[4].textContent)[0];$("say").textContent=top?`Top: ${top.cells[1].textContent}, ${top.cells[4].textContent}%`:"No records yet."};
+})();
+</script>
+</body></html>
